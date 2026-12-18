@@ -1,0 +1,32 @@
+name: Build Windows Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r server/requirements.txt pyinstaller
+      - name: Build executable
+        run: pyinstaller --onefile --noconsole --name mini-remote-play server/main.py
+      - name: Package release zip
+        shell: pwsh
+        run: Compress-Archive -Path dist\mini-remote-play.exe,README.md -DestinationPath mini-remote-play-windows.zip -Force
+      - name: Upload Release Asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: mini-remote-play-windows.zip
